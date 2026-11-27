@@ -1,0 +1,24 @@
+# Arquivos temporarios e de compilacao Qt/C++
+build-*/
+*.o
+*.obj
+*.a
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.log
+*.user
+*.user.*
+.qmake.stash
+Makefile
+Makefile.*
+# Saidas temporarias de firmware (HEX final pode ser mantido para reproducao)
+*.elf
+*.eep
+*.map
+# Qt Creator cache
+*.pro.user
+# Arquivos do sistema
+Thumbs.db
+.DS_Store

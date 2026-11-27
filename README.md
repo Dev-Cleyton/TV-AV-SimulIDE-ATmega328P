@@ -1,0 +1,69 @@
+# TV_AV — Televisão virtual programável com ATmega328P no SimulIDE
+
+Protótipo didático de televisão monocromática desenvolvido como componente personalizado do **SimulIDE 1.1.0-SR2**. Um **ATmega328P a 16 MHz** envia sinais digitais separados de sincronismo e vídeo à TV, que reconstrói e exibe uma imagem de **128 × 96 pixels**.
+
+> **Escopo:** este projeto implementa um protocolo experimental de vídeo digital de dois fios. **Não é um decodificador de vídeo composto PAL/NTSC** e não deve ser anunciado como tal.
+
+## Funcionalidades demonstradas
+
+- Registro e desenho de televisões personalizadas em **Saídas → Displays**.
+- Dois componentes independentes: **TV_AV (V7.1)** e **TV_AV_V8 (V8)**.
+- Entradas conectáveis `SYNC`, `VIDEO` e `GND`.
+- Exibição monocromática de textos, retângulos, linhas, animações e padrões de teste.
+- Menu interativo com botões conectados ao microcontrolador.
+- Atualização gráfica com buffer duplo para reduzir o piscar.
+
+## Ligações
+
+| ATmega328P | TV / função |
+|---|---|
+| PB0 | SYNC |
+| PB1 | VIDEO |
+| GND | GND |
+| PC0 | Botão PRÓXIMO ligado ao GND (pull-up interno) |
+| PC1 | Botão SELECIONAR/VOLTAR ligado ao GND (pull-up interno) |
+
+## Ambiente utilizado
+
+- Windows 10 x64.
+- SimulIDE 1.1.0-SR2, compilado a partir de seu código-fonte.
+- Qt 5.12.12, Qt Creator 5.0.2, MinGW 7.3.0 x64.
+- AVR-GCC / Microchip Studio para firmware do ATmega328P, 16 MHz, otimização `-Os`.
+
+## Organização sugerida do repositório
+
+```text
+TV_AV/
+├── componentes/
+│   ├── tvav.cpp
+│   ├── tvav.h
+│   ├── tvav8.cpp
+│   └── tvav8.h
+├── firmware/
+│   └── <firmware validado>.c
+├── circuitos/
+│   └── <projeto>.sim1
+├── evidencias/
+│   └── <capturas da simulacao>.png
+├── docs/
+│   ├── INSTALACAO.md
+│   ├── VALIDACAO.md
+│   └── RELATORIO_TECNICO.md
+└── README.md
+```
+
+**Arquivos entre `< >` devem ser substituídos pelos seus arquivos reais antes da publicação.** Não publique arquivos ausentes como se estivessem incluídos.
+
+## Instalação e execução
+
+Consulte [docs/INSTALACAO.md](docs/INSTALACAO.md). A TV precisa de uma compilação personalizada do SimulIDE; apenas copiar o firmware para uma instalação comum do simulador **não cria** o componente.
+
+## Situação dos testes
+
+- **Confirmado por testes e capturas:** duas TVs na biblioteca; transmissão PB0/PB1; textos e desenhos; menu com botões; redução do piscar na V7.1; firmware V8.1 em execução.
+- **Em revisão:** xadrez e ajustes de orientação gráfica na V8.2.1. Não descreva essa correção como homologada até executar novos testes.
+- **Não implementado:** PAL/NTSC composto, áudio e escala de cinza.
+
+## Créditos e licenciamento
+
+Este desenvolvimento modifica o SimulIDE. Preserve os avisos de copyright e as condições da licença da **versão original**; consulte os arquivos `copyright.txt`/licença da cópia-fonte que você utilizou antes de publicar redistribuições ou executáveis. Identifique claramente quais arquivos foram alterados neste projeto.

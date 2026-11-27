@@ -1,0 +1,18 @@
+TV_AV - INVENTARIO DA ENTREGA
+Pasta: G:\Projetos\TV_AV_ENTREGA_GITHUB
+
+COMPONENTES:
+tvav.cpp
+tvav.h
+tvav8.cpp
+tvav8.h
+
+INTEGRACAO:
+itemlibrary.cpp
+SimulIDE.pro
+
+FIRMWARE:
+G:\Projetos\TV_AV_ENTREGA_GITHUB\firmware\V8_1_validado\tv_av_v8_1.c
+
+CIRCUITOS:
+TV.sim1

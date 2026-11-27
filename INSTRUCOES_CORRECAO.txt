@@ -1,0 +1,12 @@
+INICIO RAPIDO
+1. Extraia este ZIP em G:\Projetos\TV_AV_ENTREGA_GITHUB\.
+2. Execute PREPARAR_ENTREGA_TV_AV.bat com duplo clique.
+3. Leia o resultado na janela CMD e o arquivo INVENTARIO_ENTREGA.txt.
+4. Se houver [FALTOU], NAO publique como entrega completa.
+5. Confira que os codigos .cpp/.h, firmware .c/.hex e TV.sim1 estao no local.
+6. O arquivo TV.sim1 pode referenciar um .hex fora da pasta; ajuste ao abrir o circuito em outro computador.
+7. Adicione os arquivos ao GitHub seguindo PUBLICAR_NO_GITHUB.md do kit anterior.
+8. As capturas da pasta evidencias mostram resultados do projeto; nao provam a correcao do espelhamento.
+
+IMPORTANTE: TV_AV V7.1 e TV_AV V8 existentes nao sao alteradas por este script.
+O script so COPIA arquivos existentes; nunca apaga suas fontes.
