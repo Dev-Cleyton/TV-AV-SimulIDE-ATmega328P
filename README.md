@@ -67,3 +67,36 @@ Consulte [docs/INSTALACAO.md](docs/INSTALACAO.md). A TV precisa de uma compilaç
 ## Créditos e licenciamento
 
 Este desenvolvimento modifica o SimulIDE. Preserve os avisos de copyright e as condições da licença da **versão original**; consulte os arquivos `copyright.txt`/licença da cópia-fonte que você utilizou antes de publicar redistribuições ou executáveis. Identifique claramente quais arquivos foram alterados neste projeto.
+
+---
+
+## TV_AV V8.4 — CORRIDA
+
+Atualização validada no SimulIDE em 28/11/2026.
+
+### Funcionalidades
+
+- Duas televisões personalizadas de 128 x 96 pixels
+- Simulação com ATmega328P de 16 MHz
+- Menu interativo
+- Modos DESENHO, ANIMAR e IMAGENS
+- Jogo CORRIDA com comandos interativos
+- Compilação Release do SimulIDE personalizado
+
+### Arquivos da versão
+
+- Firmware: `firmware/V8_4_CORRIDA/`
+- Circuito: `circuitos/TV_V8_4_CORRIDA.sim1`
+- Validação: `docs/VALIDACAO_V8_4.md`
+
+O sistema utiliza vídeo digital personalizado para o
+SimulIDE, não sendo uma implementação analógica completa
+de NTSC/PAL.
+
+O código-fonte acompanha o HEX utilizado na versão.
+A equivalência binária entre ambos ainda requer
+verificação por recompilação.
+
+### Próxima evolução
+
+Desenvolvimento do componente TV_AV_COLOR.
