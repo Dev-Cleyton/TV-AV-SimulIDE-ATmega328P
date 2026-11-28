@@ -119,6 +119,7 @@
 #include "zener.h"
 #include "tvav.h"//Biblioteca que criei
 #include "tvav8.h"//Biblioteca que criei
+#include "tvavcolor.h" // TV adicional com pseudocores
 //END Item includes
 
 ItemLibrary* ItemLibrary::m_pSelf = NULL;
@@ -213,6 +214,7 @@ void ItemLibrary::loadItems()
     addItem( Ili9341::libraryItem() );
     addItem( TvAv::libraryItem() );// adicionei minha TV
 	addItem( TvAv8::libraryItem() );// adicionei minha TV
+    addItem( TvAvColor::libraryItem() ); // TV adicional com pseudocores
     addItem( new LibraryItem( QObject::tr("Motors"), "Outputs", "motors.png","Motors", NULL ) );
     addItem( DcMotor::libraryItem() );
     addItem( Stepper::libraryItem() );

@@ -100,3 +100,35 @@ verificação por recompilação.
 ### Próxima evolução
 
 Desenvolvimento do componente TV_AV_COLOR.
+
+---
+
+## TV_AV_COLOR V1 — Três televisões simultâneas
+
+Evolução do projeto validada em 28/11/2026.
+
+A nova TV_AV_COLOR funciona simultaneamente com
+a TV_AV V7.1 e a TV_AV V8, utilizando os mesmos
+sinais de sincronismo e vídeo.
+
+### Funcionalidades verificadas
+
+- Exibição simultânea nas três televisões
+- Menu interativo
+- Jogo CORRIDA
+- Tela de fim de jogo
+- Modo ANIMAR
+- Renderização em pseudocores
+
+### Arquivos
+
+- `componentes/tvavcolor.cpp`
+- `componentes/tvavcolor.h`
+- `circuitos/TV_V9_COLOR_TESTE.sim1`
+- `docs/VALIDACAO_TV_AV_COLOR_V1.md`
+
+A versão V1 utiliza pseudocores definidas no
+visualizador. Não transmite RGB independente
+por pixel.
+
+A V8.4 permanece preservada na tag v1.1.0.
