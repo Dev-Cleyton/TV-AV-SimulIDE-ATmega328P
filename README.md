@@ -132,3 +132,26 @@ visualizador. Não transmite RGB independente
 por pixel.
 
 A V8.4 permanece preservada na tag v1.1.0.
+
+---
+
+## v1.3.0 — Expand V2
+
+As três televisões personalizadas possuem
+um botão discreto para ampliar a imagem.
+
+A janela ampliada permanece visível durante
+a interação com o SimulIDE.
+
+Componentes:
+- TV_AV V7.1
+- TV_AV V8
+- TV_AV_COLOR V1
+
+A atualização preserva o firmware e os circuitos
+da versão anterior.
+
+Consulte `docs/VALIDACAO_EXPAND_V2.md`.
+
+A validação prolongada de estabilidade
+permanece pendente.

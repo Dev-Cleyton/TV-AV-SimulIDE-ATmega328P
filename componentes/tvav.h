@@ -8,6 +8,8 @@
 #include <stdint.h>
 
 class LibraryItem;
+class QGraphicsSceneMouseEvent;
+class TvAvExpandWindow;
 
 class TvAv : public Component, public eElement
 {
@@ -22,12 +24,14 @@ public:
     virtual void paint( QPainter* p,
                         const QStyleOptionGraphicsItem* option,
                         QWidget* widget ) override;
+    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 private:
     void fillVideoUntil( uint64_t t );
     void startNewLine( uint64_t t );
     QImage m_frame;   // quadro em construcao
     QImage m_display; // ultimo quadro completo exibido
     QTimer m_refreshTimer; // GUI: independentemente da frequencia dos pulsos
+    TvAvExpandWindow* m_expandWindow; // janela grande opcional
     bool m_syncHigh;
     bool m_videoHigh;
     bool m_started;

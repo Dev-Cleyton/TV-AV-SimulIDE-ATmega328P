@@ -2,6 +2,8 @@
 #include "itemlibrary.h"
 #include "pin.h"
 #include "simulator.h"
+#include "tvavexpand.h"
+#include <QGraphicsSceneMouseEvent>
 #include <QPainter>
 #include <QColor>
 #include <QPen>
@@ -29,6 +31,7 @@ TvAv::TvAv( QString type, QString id )
     , eElement( id )
     , m_frame( TV_W, TV_H, QImage::Format_RGB32 )
     , m_display( TV_W, TV_H, QImage::Format_RGB32 )
+    , m_expandWindow( nullptr )
     , m_syncHigh( false )
     , m_videoHigh( false )
     , m_started( false )
@@ -47,9 +50,16 @@ TvAv::TvAv( QString type, QString id )
     m_frame.fill( qRgb(0,0,0) );
     m_display.fill( qRgb(0,0,0) );
     // Nenhuma chamada update() sera feita nos callbacks eletricos.
-    m_refreshTimer.setInterval( 50 ); // ate 20 redesenhos/segundo real; nao acelera simulacao
-    QObject::connect( &m_refreshTimer, &QTimer::timeout, [this]() {
-        if( Simulator::self()->isRunning() ) update();
+    m_refreshTimer.setInterval( 75 ); // limite de atualizacao da GUI; reduz carga com 3 TVs
+    QObject::connect( &m_refreshTimer, &QTimer::timeout, &m_refreshTimer, [this]() {
+        Simulator* sim = Simulator::self();
+        if( sim && sim->isRunning() )
+        {
+            update();
+            // Atualiza a janela ampliada no timer GUI, nunca em voltChanged().
+            if( m_expandWindow && m_expandWindow->isVisible() )
+                m_expandWindow->setFrame( m_display );
+        }
     } );
     m_refreshTimer.start();
 }
@@ -57,6 +67,8 @@ TvAv::TvAv( QString type, QString id )
 TvAv::~TvAv()
 {
     m_refreshTimer.stop();
+    delete m_expandWindow;
+    m_expandWindow = nullptr;
 }
 
 void TvAv::initialize()
@@ -148,6 +160,28 @@ void TvAv::voltChanged()
     // Sem update() aqui: eventos eletricos podem ocorrer milhares de vezes/s.
 }
 
+void TvAv::mousePressEvent(QGraphicsSceneMouseEvent* event)
+{
+    if( event->button() == Qt::LeftButton &&
+        TvAvExpand::buttonRect().contains( event->pos() ) )
+    {
+        if( !m_expandWindow )
+            m_expandWindow = new TvAvExpandWindow("TV_AV V7.1");
+
+        if( m_expandWindow->isVisible() ) m_expandWindow->hide();
+        else
+        {
+            m_expandWindow->setFrame( m_display );
+            m_expandWindow->show();
+            m_expandWindow->raise();
+            m_expandWindow->activateWindow();
+        }
+        event->accept();
+        return;
+    }
+    Component::mousePressEvent(event);
+}
+
 void TvAv::paint( QPainter* p,
                   const QStyleOptionGraphicsItem* option,
                   QWidget* widget )
@@ -164,7 +198,8 @@ void TvAv::paint( QPainter* p,
     p->setRenderHint( QPainter::SmoothPixmapTransform, false );
     p->drawImage( QRectF(-96,-79,192,144), m_display );
     p->setPen( Qt::white );
-    p->drawText( QRectF(-110,70,220,14), Qt::AlignCenter, "TV_AV / V7.1 - 128x96" );
+    p->drawText( QRectF(-113,70,194,14), Qt::AlignCenter, "TV_AV / V7.1 - 128x96" );
+    TvAvExpand::drawButton( p );
     p->setPen( QColor(220,220,220) );
     p->drawText( QRectF(-131,-58,30,14), Qt::AlignLeft, "S" );
     p->drawText( QRectF(-131,-10,30,14), Qt::AlignLeft, "V" );
