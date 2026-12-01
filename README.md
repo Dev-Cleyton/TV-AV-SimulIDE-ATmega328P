@@ -155,3 +155,16 @@ Consulte `docs/VALIDACAO_EXPAND_V2.md`.
 
 A validação prolongada de estabilidade
 permanece pendente.
+
+---
+
+## v1.4.0 - RGB111
+
+Quarta televisao personalizada com cores
+controladas pelo ATmega328P, sem pinos extras.
+
+Inclui circuito com quatro TVs, firmware HEX,
+teste da paleta e documentacao tecnica.
+
+Consulte `docs/ENTREGA_RGB111_V1_4_0.md`
+e `docs/VALIDACAO_PALETA_RGB111.md`.
