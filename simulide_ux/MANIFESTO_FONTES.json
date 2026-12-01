@@ -1,0 +1,25 @@
+{
+  "title": "SimulIDE UX V3 - Conexao Inteligente, Grade e Vista Fisica topologica",
+  "base": "SimulIDE 1.1.0-SR2 (instalacao personalizada)",
+  "source_dir": "G:\\Projetos\\TV_AV_WORKSPACE\\01_SIMULIDE_FONTE\\src\\gui\\circuitwidget",
+  "branch": "feat/simulide-ux-v3",
+  "date": "2026-12-01",
+  "files": {
+    "circuit.cpp": {
+      "sha256": "d7117c46f669f1e92ab7964381c7061faf96c610f526dee4658d9764bb5ebadb",
+      "bytes": 50951
+    },
+    "circuit.h": {
+      "sha256": "ed650f05fdb0f13a51bba027151ad472777d7f7522d3930a11934d80dc45bb60",
+      "bytes": 8086
+    },
+    "circuitwidget.cpp": {
+      "sha256": "7b495183cfedf3096ab12ada520e5bfd7ca50a41032e04b2de6ca11262c2d9c5",
+      "bytes": 30660
+    },
+    "circuitwidget.h": {
+      "sha256": "5c4432335139d0ace657484f7d09ff9bd1a5ee1671a389fb4b5376831a878cc6",
+      "bytes": 2962
+    }
+  }
+}
