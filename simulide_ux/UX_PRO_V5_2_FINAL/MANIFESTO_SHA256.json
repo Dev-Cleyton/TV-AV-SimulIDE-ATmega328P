@@ -1,0 +1,25 @@
+{
+  "project": "SimulIDE UX Pro (modificacao comunitaria, nao oficial)",
+  "version": "5.2.0",
+  "base": "SimulIDE 1.1.0-SR2",
+  "branch": "feat/simulide-ux-v5-1-esquematico",
+  "files": {
+    "circuit.cpp": {
+      "sha256_normalized_lf": "d7117c46f669f1e92ab7964381c7061faf96c610f526dee4658d9764bb5ebadb",
+      "size_bytes": 50951
+    },
+    "circuit.h": {
+      "sha256_normalized_lf": "ed650f05fdb0f13a51bba027151ad472777d7f7522d3930a11934d80dc45bb60",
+      "size_bytes": 8086
+    },
+    "circuitwidget.cpp": {
+      "sha256_normalized_lf": "01b063ed3f0a8cf11e2cc780367819263d8871a11d8612d8626f229ffd2105d6",
+      "size_bytes": 79075
+    },
+    "circuitwidget.h": {
+      "sha256_normalized_lf": "5c4432335139d0ace657484f7d09ff9bd1a5ee1671a389fb4b5376831a878cc6",
+      "size_bytes": 2962
+    }
+  },
+  "note": "Fontes modificados, nao distribui o aplicativo completo nem executavel."
+}
