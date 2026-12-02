@@ -1,0 +1,12 @@
+{
+  "base_version": "V4.4 homologada por capturas em 2026-12-01",
+  "target_version": "SimulIDE UX V5.0 RC1 — layout automático",
+  "source_path": "src/gui/circuitwidget/circuitwidget.cpp",
+  "base_v44_sha256": "1f19e1284d484dfc896a0d6b6e7f3d4fc65edb9831b3d8cb94a67be212ef9ee3",
+  "v5_rc1_sha256": "5f0421e6af7fcf67239673952eb6f2fceda23457cefda759de6369bf9546c92d",
+  "status": "Capturas demonstram V5 RC1 compilada/aberta no Windows e layout em funcionamento; homologacao parcial; destaque na tabela e distribuicao de executavel pendentes.",
+  "files_modified": [
+    "src/gui/circuitwidget/circuitwidget.cpp"
+  ],
+  "license": "A conferir no COPYING da base SimulIDE 1.1.0-SR2; site oficial informa AGPLv3"
+}

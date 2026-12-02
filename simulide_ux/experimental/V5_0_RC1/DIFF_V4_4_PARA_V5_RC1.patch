@@ -1,0 +1,409 @@
+--- V4.4/circuitwidget.cpp
++++ V5.0_RC1/circuitwidget.cpp
+@@ -16,6 +16,8 @@
+ #include <QDialog>
+ #include <QGraphicsScene>
+ #include <QGraphicsItem>
++#include <QGraphicsPathItem>
++#include <QPainterPath>
+ #include <QGraphicsView>
+ #include <QWheelEvent>
+ #include <QTimer>
+@@ -42,6 +44,7 @@
+ #include <QKeySequence>
+ #include <QMap>
+ #include <QVector>
++#include <algorithm>
+ 
+ #include "circuitwidget.h"
+ #include "editorwindow.h"
+@@ -499,9 +502,169 @@
+     }
+ }
+ 
++// V5.0 RC1: diagrama por camadas. Uma mesma familia ocupa uma coluna;
++// a ordem vertical considera a conectividade para reduzir cruzamentos.
++// Não modifica qualquer componente nem posição no circuito elétrico.
++int uxLayerFor(const UxVisualBlock& block)
++{
++    const QString family=uxFamily(block.uid);
++    if(family==QStringLiteral("source") || family==QStringLiteral("switch")) return 0;
++    if(block.matched) return 1;
++    if(family==QStringLiteral("resistor")) return 2;
++    if(family==QStringLiteral("led")) return 3;
++    if(family==QStringLiteral("node")) return 4;
++    if(family==QStringLiteral("ground")) return 5;
++    return 1;
++}
++
++// Apenas translada blocos já desenhados. Os terminais mantêm exatamente
++// a mesma geometria relativa ao corpo e os IDs usados na associação.
++QSizeF uxSmartPlacement(QMap<QString,UxVisualBlock>* blocks,
++                       const QVector<UxWireRecord>& wires, qreal stepX, qreal stepY)
++{
++    if(!blocks || blocks->isEmpty()) return QSizeF(800,300);
++    QMap<int,QStringList> layers;
++    QMap<QString,QStringList> neighbors;
++    QMap<QString,int> layerById;
++    QMap<QString,qreal> rowById;
++    for(auto it=blocks->constBegin();it!=blocks->constEnd();++it)
++    {
++        const int layer=uxLayerFor(it.value());
++        layerById.insert(it.key(),layer);
++        layers[layer].append(it.key());
++    }
++    for(const UxWireRecord& wire : wires)
++    {
++        if(wire.fromBlock==wire.toBlock) continue;
++        if(!blocks->contains(wire.fromBlock) || !blocks->contains(wire.toBlock)) continue;
++        if(!neighbors[wire.fromBlock].contains(wire.toBlock))
++            neighbors[wire.fromBlock].append(wire.toBlock);
++        if(!neighbors[wire.toBlock].contains(wire.fromBlock))
++            neighbors[wire.toBlock].append(wire.fromBlock);
++    }
++    int maxRows=1;
++    int maxLayer=0;
++    for(auto it=layers.constBegin();it!=layers.constEnd();++it)
++    {
++        maxRows=qMax(maxRows,it.value().size());
++        maxLayer=qMax(maxLayer,it.key());
++        for(int i=0;i<it.value().size();++i) rowById[it.value().at(i)]=i;
++    }
++    // Suavização baricêntrica bidirecional, com desempate estável.
++    // Não garante mínimo global de cruzamentos, mas aproxima vizinhos.
++    for(int pass=0;pass<6;++pass)
++    {
++        const bool forward=(pass%2)==0;
++        for(int k=0;k<=maxLayer;++k)
++        {
++            const int layer=forward?k:maxLayer-k;
++            QStringList members=layers.value(layer);
++            if(members.size()<2) continue;
++            QMap<QString,qreal> scores;
++            for(const QString& uid : members)
++            {
++                qreal total=0;
++                int relevant=0;
++                for(const QString& neighbor : neighbors.value(uid))
++                {
++                    const int neighborLayer=layerById.value(neighbor,layer);
++                    if(neighborLayer==layer) continue;
++                    total+=rowById.value(neighbor);
++                    ++relevant;
++                }
++                scores.insert(uid,relevant ? total/relevant : rowById.value(uid));
++            }
++            std::stable_sort(members.begin(),members.end(),
++                             [&scores](const QString& a,const QString& b){
++                return scores.value(a)<scores.value(b);
++            });
++            layers[layer]=members;
++            for(int i=0;i<members.size();++i) rowById[members.at(i)]=i;
++        }
++    }
++    const qreal startX=40.0, startY=90.0;
++    for(auto it=layers.constBegin();it!=layers.constEnd();++it)
++    {
++        const QStringList members=it.value();
++        const qreal centering=(maxRows-members.size())*stepY*0.5;
++        for(int i=0;i<members.size();++i)
++        {
++            UxVisualBlock& block=(*blocks)[members.at(i)];
++            const QPointF target(startX+it.key()*stepX,startY+centering+i*stepY);
++            const QPointF delta=target-block.cell.topLeft();
++            block.cell.translate(delta);
++            block.body.translate(delta);
++            block.origin+=delta;
++            for(auto pin=block.terminalPoints.begin();pin!=block.terminalPoints.end();++pin)
++                pin.value()+=delta;
++        }
++    }
++    return QSizeF(startX+(maxLayer+1)*stepX+20,startY+(maxRows+1)*stepY+70);
++}
++
++// Usa corredores ortogonais e o lado verdadeiro de cada terminal.
++// Em casos complexos ainda podem ocorrer cruzamentos: a topologia é fiel,
++// mas o roteamento é uma visualização, nunca uma instrução de montagem.
++QGraphicsPathItem* uxSmartWire(QGraphicsScene* canvas,
++                               const UxWireRecord& record,
++                               const QPointF& from, const QPointF& to,
++                               const QRectF& fromBody, const QRectF& toBody,
++                               const QPen& pen)
++{
++    const int startSide=(from.x() <= fromBody.center().x()) ? -1 : 1;
++    const int endSide=(to.x() <= toBody.center().x()) ? -1 : 1;
++    const QPointF a(from.x()+startSide*24.0,from.y());
++    const QPointF b(to.x()+endSide*24.0,to.y());
++    QPainterPath path(from);
++    path.lineTo(a);
++    const uint track=qHash(record.uid)%7;
++    // O corredor horizontal entre colunas é preferível a caminhos diagonais.
++    const bool direct=(startSide==1 && endSide==-1 && b.x()-a.x()>35.0) ||
++                      (startSide==-1 && endSide==1 && a.x()-b.x()>35.0);
++    if(direct)
++    {
++        const qreal middle=(a.x()+b.x())*0.5 + (int(track)-3)*6.0;
++        path.lineTo(QPointF(middle,a.y()));
++        path.lineTo(QPointF(middle,b.y()));
++    }
++    else
++    {
++        const qreal corridor=qMin(fromBody.top(),toBody.top())-32.0-12.0*track;
++        path.lineTo(QPointF(a.x(),corridor));
++        path.lineTo(QPointF(b.x(),corridor));
++    }
++    path.lineTo(b);
++    path.lineTo(to);
++    QGraphicsPathItem* item=canvas->addPath(path,pen);
++    item->setToolTip(record.uid+QStringLiteral(": ")+record.origin+
++                     QStringLiteral(" → ")+record.destination);
++    item->setData(0,QStringLiteral("uxwire:")+record.uid);
++    item->setZValue(0);
++    return item;
++}
++
++// A seleção da tabela destaca o trecho correspondente sem tocar nos fios do circuito.
++void uxHighlightWire(QGraphicsScene* canvas,const QString& uid)
++{
++    if(!canvas) return;
++    const QPen normal(QColor(70,117,174,155),2.0);
++    const QPen highlighted(QColor(220,105,33),4.0);
++    for(QGraphicsItem* item : canvas->items())
++    {
++        const QString tag=item->data(0).toString();
++        if(!tag.startsWith(QStringLiteral("uxwire:"))) continue;
++        const bool active=!uid.isEmpty() && tag.mid(7)==uid;
++        if(auto* path=dynamic_cast<QGraphicsPathItem*>(item))
++            path->setPen(active?highlighted:normal);
++        else if(auto* line=dynamic_cast<QGraphicsLineItem*>(item))
++            line->setPen(active?highlighted:normal);
++        item->setZValue(active?7:0);
++    }
++}
++
+ // Apenas diagnostico visual: os fios continuam vindo da V3.
+ void uxRenderPackageMap(QGraphicsScene* canvas, const QVector<UxWireRecord>& wires,
+-                        QLabel* summary, int totalComp, int totalNodes)
++                        QLabel* summary, int totalComp, int totalNodes, bool smartLayout)
+ {
+     canvas->clear();
+     canvas->setBackgroundBrush(QColor(247,249,252));
+@@ -543,8 +706,11 @@
+     const QList<QString> names=connected.keys();
+     const int maxBlocks=48;
+     const int count=qMin(names.size(),maxBlocks);
+-    const int cols=3;
+-    const qreal stepX=440.0, stepY=310.0, cellW=398.0, cellH=276.0;
++    const int cols=3; // grade original V4.4 se organizacao automatica estiver desligada
++    const qreal stepX=smartLayout?390.0:440.0;
++    const qreal stepY=smartLayout?258.0:310.0;
++    const qreal cellW=smartLayout?350.0:398.0;
++    const qreal cellH=smartLayout?225.0:276.0;
+     QMap<QString,UxVisualBlock> blocks;
+     int resolved=0;
+     for(int i=0;i<count;++i)
+@@ -607,6 +773,8 @@
+         }
+         blocks.insert(uid,block);
+     }
++    const QSizeF smartSize=smartLayout ? uxSmartPlacement(&blocks,visualWires,stepX,stepY)
++                                       : QSizeF();
+     QGraphicsTextItem* legend=canvas->addText(
+       QStringLiteral("Representação esquemática: packages validados por IDs + símbolos gerados por família. "
+                      "Não utilizar como referência de pinagem física."));
+@@ -622,8 +790,14 @@
+         const UxVisualBlock& b=blocks.value(r.toBlock);
+         const QPointF from=a.terminalPoints.value(r.fromPin,a.body.center());
+         const QPointF to=b.terminalPoints.value(r.toPin,b.body.center());
+-        QGraphicsLineItem* line=canvas->addLine(QLineF(from,to),wirePen);
+-        line->setToolTip(r.uid+QStringLiteral(": ")+r.origin+QStringLiteral(" → ")+r.destination);
++        if(smartLayout)
++            uxSmartWire(canvas,r,from,to,a.body,b.body,wirePen);
++        else
++        {
++            QGraphicsLineItem* line=canvas->addLine(QLineF(from,to),wirePen);
++            line->setToolTip(r.uid+QStringLiteral(": ")+r.origin+QStringLiteral(" → ")+r.destination);
++            line->setData(0,QStringLiteral("uxwire:")+r.uid);
++        }
+         ++drawn;
+     }
+     for(auto it=blocks.constBegin();it!=blocks.constEnd();++it)
+@@ -632,10 +806,13 @@
+         if(block.matched)
+         {
+             uxDrawPackage(canvas,block);
+-            QGraphicsTextItem* status=canvas->addText(QStringLiteral(".package: IDs conferidos"));
+-            status->setDefaultTextColor(QColor(29,110,90));
+-            status->setPos(block.cell.left()+7,block.cell.bottom()-27);
+-            status->setZValue(5);
++            if(!smartLayout)
++            {
++                QGraphicsTextItem* status=canvas->addText(QStringLiteral(".package: IDs conferidos"));
++                status->setDefaultTextColor(QColor(29,110,90));
++                status->setPos(block.cell.left()+7,block.cell.bottom()-27);
++                status->setZValue(5);
++            }
+         }
+         else
+         {
+@@ -662,12 +839,15 @@
+             name->setDefaultTextColor(QColor(32,48,69));
+             name->setTextWidth(block.body.width()-14);
+             name->setPos(block.body.topLeft()+QPointF(7,5)); name->setZValue(3);
+-            QGraphicsTextItem* pins=canvas->addText(QStringLiteral("Terminais: ")+
+-                       connected.value(block.uid).mid(0,4).join(QStringLiteral(", ")));
+-            pins->setDefaultTextColor(QColor(89,101,119));
+-            QFont f=pins->font(); f.setPixelSize(10); pins->setFont(f);
+-            pins->setTextWidth(block.body.width()-100);
+-            pins->setPos(block.body.topLeft()+QPointF(7,39)); pins->setZValue(3);
++            if(!smartLayout)
++            {
++                QGraphicsTextItem* pins=canvas->addText(QStringLiteral("Terminais: ")+
++                           connected.value(block.uid).mid(0,4).join(QStringLiteral(", ")));
++                pins->setDefaultTextColor(QColor(89,101,119));
++                QFont f=pins->font(); f.setPixelSize(10); pins->setFont(f);
++                pins->setTextWidth(block.body.width()-100);
++                pins->setPos(block.body.topLeft()+QPointF(7,39)); pins->setZValue(3);
++            }
+             uxDrawFamilySymbol(canvas,block.body,family);
+             for(auto p=block.terminalPoints.constBegin();p!=block.terminalPoints.constEnd();++p)
+             {
+@@ -678,12 +858,15 @@
+                                 .arg(p.key()));
+                 dot->setZValue(4);
+             }
+-            QGraphicsSimpleTextItem* status=canvas->addSimpleText(
+-                    QStringLiteral("Símbolo automático · sem pinagem física validada"));
+-            QFont statusFont=status->font();statusFont.setPixelSize(10);status->setFont(statusFont);
+-            status->setBrush(QColor(135,91,42));
+-            status->setPos(block.cell.left()+7,block.cell.bottom()-25);
+-            status->setZValue(3);
++            if(!smartLayout)
++            {
++                QGraphicsSimpleTextItem* status=canvas->addSimpleText(
++                        QStringLiteral("Símbolo automático · sem pinagem física validada"));
++                QFont statusFont=status->font();statusFont.setPixelSize(10);status->setFont(statusFont);
++                status->setBrush(QColor(135,91,42));
++                status->setPos(block.cell.left()+7,block.cell.bottom()-25);
++                status->setZValue(3);
++            }
+         }
+     }
+     const int rows=(count+cols-1)/cols;
+@@ -694,7 +877,8 @@
+         notice->setDefaultTextColor(QColor(160,77,45));
+         notice->setPos(25,60+rows*stepY);
+     }
+-    canvas->setSceneRect(0,0,40+cols*stepX,130+rows*stepY);
++    if(smartLayout) canvas->setSceneRect(QRectF(QPointF(0,0),smartSize));
++    else canvas->setSceneRect(0,0,40+cols*stepX,130+rows*stepY);
+     int symbols=0, generic=0;
+     for(auto it=blocks.constBegin();it!=blocks.constEnd();++it)
+     {
+@@ -707,10 +891,11 @@
+     summary->setText(QStringLiteral("%1 componentes · %2 junções · %3 fios | "
+                                    "%4 packages · %5 símbolos automáticos · %6 blocos genéricos")
+                  .arg(totalComp).arg(totalNodes).arg(wires.size())
+-                 .arg(resolved).arg(symbols).arg(generic));
+-}
+-
+-void uxRenderWiring( QTableWidget* table, QGraphicsScene* canvas, QLabel* summary, bool showPackages )
++                 .arg(resolved).arg(symbols).arg(generic)
++                 + (smartLayout ? QStringLiteral(" | layout automático (beta)") : QString()));
++}
++
++void uxRenderWiring( QTableWidget* table, QGraphicsScene* canvas, QLabel* summary, bool showPackages, bool smartLayout )
+ {
+     Circuit* circuit = Circuit::self();
+     const QVector<UxWireRecord> wires = uxConnections(circuit);
+@@ -729,7 +914,7 @@
+ 
+     if(showPackages)
+     {
+-        uxRenderPackageMap(canvas,wires,summary,totalComp,totalNodes);
++        uxRenderPackageMap(canvas,wires,summary,totalComp,totalNodes,smartLayout);
+         return;
+     }
+ 
+@@ -777,6 +962,7 @@
+         QPointF b = points.value(r.toBlock) + QPointF(boxW/2, boxH/2);
+         QGraphicsLineItem* line = canvas->addLine(QLineF(a,b), wirePen);
+         line->setToolTip(r.origin + QStringLiteral(" → ") + r.destination);
++        line->setData(0,QStringLiteral("uxwire:")+r.uid);
+         drawn++;
+     }
+     for( auto it=points.constBegin(); it!=points.constEnd(); ++it )
+@@ -1065,12 +1251,12 @@
+     QDialog* dialog = new QDialog(this, Qt::Window);
+     m_uxPhysicalWindow = dialog;
+     dialog->setAttribute(Qt::WA_DeleteOnClose, true);
+-    dialog->setWindowTitle(tr("SimulIDE UX V4.4 - Vista Física experimental"));
++    dialog->setWindowTitle(tr("SimulIDE UX V5.0 RC1 - Vista Física inteligente"));
+     dialog->resize(1020, 690);
+     dialog->setMinimumSize(750, 520);
+ 
+     QVBoxLayout* layout = new QVBoxLayout(dialog);
+-    QLabel* header = new QLabel(tr("Vista Física V4.4 · packages, símbolos e zoom"),dialog);
++    QLabel* header = new QLabel(tr("Vista Física V5.0 RC1 · organização automática e fios ortogonais"),dialog);
+     QFont font = header->font(); font.setPointSize(font.pointSize()+2); font.setBold(true);
+     header->setFont(font);
+     layout->addWidget(header);
+@@ -1088,6 +1274,10 @@
+     packages->setChecked(true);
+     packages->setToolTip(tr("Associa somente .package de nome exato com IDs de terminais únicos. "
+                             "Não garante pinagem física."));
++    QCheckBox* smartLayout = new QCheckBox(tr("Organizar conexões (beta)"),dialog);
++    smartLayout->setChecked(true);
++    smartLayout->setToolTip(tr("Organização automática por famílias e conectividade; "
++                            "fios ortogonais ilustrativos e pinos lógicos preservados."));
+     QPushButton* toggleTable = new QPushButton(tr("Ocultar tabela"),dialog);
+     QPushButton* zoomOut = new QPushButton(QStringLiteral("−"),dialog);
+     QPushButton* zoomIn = new QPushButton(QStringLiteral("+"),dialog);
+@@ -1106,6 +1296,7 @@
+     commands->addWidget(copy);
+     commands->addWidget(toggleTable);
+     commands->addWidget(packages);
++    commands->addWidget(smartLayout);
+     commands->addStretch();
+     commands->addWidget(zoomOut);
+     commands->addWidget(zoomLevel);
+@@ -1150,15 +1341,26 @@
+     });
+ 
+     QLabel* bottom = new QLabel(tr("Modo experimental: o .package é desenhado somente com nome exato e terminais sem ambiguidade. "
+-                                  "Desmarque a opção para retornar ao mapa V3; a tabela mantém todos os fios."),dialog);
++                                  "Desative Organização para comparar com a grade anterior; a tabela mantém todos os fios."),dialog);
+     bottom->setWordWrap(true);
+     layout->addWidget(bottom);
+ 
+-    auto render = [table,scene,summary,packages]() {
+-        uxRenderWiring(table,scene,summary,packages->isChecked());
++    auto render = [table,scene,summary,packages,smartLayout]() {
++        uxRenderWiring(table,scene,summary,packages->isChecked(),smartLayout->isChecked());
++        if(table->currentRow()>=0 && table->item(table->currentRow(),0))
++            uxHighlightWire(scene,table->item(table->currentRow(),0)->text());
+     };
+     connect(refresh,&QPushButton::clicked,dialog,render);
+-    connect(packages,&QCheckBox::toggled,dialog,[render](bool){ render(); });
++    connect(packages,&QCheckBox::toggled,dialog,[render,smartLayout](bool enabled){
++        smartLayout->setEnabled(enabled); render();
++    });
++    connect(smartLayout,&QCheckBox::toggled,dialog,[render,view](bool){
++        render(); view->zoomFit();
++    });
++    connect(table,&QTableWidget::cellClicked,dialog,[table,scene](int row,int){
++        if(row>=0 && table->item(row,0))
++            uxHighlightWire(scene,table->item(row,0)->text());
++    });
+     connect(copy,&QPushButton::clicked,dialog,[table]() {
+         QString lines = QStringLiteral("Fio\tOrigem\tDestino\n");
+         for(int i=0;i<table->rowCount();++i)
+@@ -1176,7 +1378,7 @@
+     render();
+     dialog->show();
+     // Prepara o indicador apos o dimensionamento inicial do QSplitter.
+-    QTimer::singleShot(0,dialog,[view](){ view->zoomOriginal(); });
++    QTimer::singleShot(0,dialog,[view](){ view->zoomFit(); });
+ }
+ 
+ bool CircuitWidget::newCircuit()
