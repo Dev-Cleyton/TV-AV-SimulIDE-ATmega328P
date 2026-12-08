@@ -3,6 +3,18 @@
  *                                                                         *
  ***( see copyright.txt file at root folder )*******************************/
  
+/*
+ * Independent academic modifications:
+ * TV-AV component integration.
+ * Git contributor: Dev-Cleyton.
+ * Modification dates: 2026-11-27,
+ * 2026-11-28 and 2026-11-30.
+ *
+ * Original copyright and applicable licensing
+ * terms remain unchanged.
+ * See copyright.txt and LICENSE.md.
+ */
+
 #include "itemlibrary.h"
 #include "circuit.h"
 

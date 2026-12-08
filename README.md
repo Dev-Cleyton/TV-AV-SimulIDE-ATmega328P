@@ -168,3 +168,44 @@ teste da paleta e documentacao tecnica.
 
 Consulte `docs/ENTREGA_RGB111_V1_4_0.md`
 e `docs/VALIDACAO_PALETA_RGB111.md`.
+
+---
+
+## Autoria, creditos e licenciamento
+
+### Projeto original
+
+SimulIDE - Santiago González e respectivos colaboradores.
+
+Site oficial: https://simulide.com/
+
+### Contribuicao academica independente
+
+Cleyton Junior dos Santos
+Engenharia da Computacao - UEMG, Divinopolis.
+2026.
+
+Contribuicoes registradas no historico Git:
+
+- 27/11/2026: TV-AV e aplicacoes interativas.
+- 28/11/2026: TV-AV Color V1.
+- 28/11/2026: Expand V2.
+- 30/11/2026: TV-AV RGB111 experimental.
+
+Este repositorio nao representa uma distribuicao
+oficial do SimulIDE.
+
+A autoria e os direitos dos desenvolvedores
+originais permanecem reconhecidos.
+
+### Licenciamento
+
+- [Informacoes de licenciamento](LICENSE.md)
+- [Creditos e reconhecimentos](NOTICE.md)
+- [Copyright original](copyright.txt)
+- [GNU GPL v3](LICENSES/GPL-3.0.txt)
+- [GNU AGPL v3](LICENSES/AGPL-3.0.txt)
+
+As licencas originais devem ser respeitadas.
+A titularidade e o licenciamento das contribuicoes
+independentes devem ser avaliados conforme sua origem.
